@@ -6,15 +6,19 @@ import {
   Star,
 } from 'lucide-react';
 import { StatCard } from '../../components/ui/StatCard';
-import { getBooks } from '../../services/bookStorage';
 import { calculateYearlyStatistics } from '../../utils/yearlyStatistics';
 import { ChartCard } from '../../components/statistics/ChartCard';
 import { MonthlyChart } from '../../components/statistics/MonthlyChar';
 import { DistributionChart } from '../../components/statistics/DistributionChart';
 import { RatingChart } from '../../components/statistics/RatingChart';
+import { useBooks } from '../../hooks/useBooks';
 
 export function StatisticsPage() {
-  const books = useMemo(() => getBooks(), []);
+  const currentYear = new Date().getFullYear();
+
+  const { books, isLoading, error } = useBooks();
+
+  const [requestedYear, setRequestedYear] = useState<number | null>(null);
 
   const availableYears = useMemo(() => {
     const years = books
@@ -24,9 +28,10 @@ export function StatisticsPage() {
     return [...new Set(years)].sort((a, b) => b - a);
   }, [books]);
 
-  const [selectedYear, setSelectedYear] = useState(
-    availableYears[0] ?? new Date().getFullYear(),
-  );
+  const selectedYear =
+    requestedYear !== null && availableYears.includes(requestedYear)
+      ? requestedYear
+      : availableYears[0] ?? currentYear;
 
   const stats = useMemo(
     () => calculateYearlyStatistics(books, selectedYear),
@@ -62,6 +67,25 @@ export function StatisticsPage() {
     },
   ];
 
+  if (isLoading) {
+    return (
+      <div className="py-16 text-center text-dark-brown/60">
+        Loading your reading statistics...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="py-16 text-center text-burgundy"
+      >
+        {error}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-10">
       <header className="flex flex-wrap items-end justify-between gap-6">
@@ -91,7 +115,7 @@ export function StatisticsPage() {
             id="statistics-year"
             value={selectedYear}
             onChange={(event) =>
-              setSelectedYear(Number(event.target.value))
+              setRequestedYear(Number(event.target.value))
             }
             className="rounded-lg border border-burgundy/20 bg-warm-white px-5 py-3 text-burgundy outline-none focus:border-burgundy"
           >
@@ -118,11 +142,17 @@ export function StatisticsPage() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <ChartCard title="Books Read by Month">
-          <MonthlyChart data={stats.monthly} dataKey="books" />
+          <MonthlyChart
+            data={stats.monthly}
+            dataKey="books"
+          />
         </ChartCard>
 
         <ChartCard title="Pages Read by Month">
-          <MonthlyChart data={stats.monthly} dataKey="pages" />
+          <MonthlyChart
+            data={stats.monthly}
+            dataKey="pages"
+          />
         </ChartCard>
 
         <ChartCard title="Genre Distribution">

@@ -6,15 +6,16 @@ import {
   Star,
 } from 'lucide-react';
 import { StatCard } from '../../components/ui/StatCard';
-import { getBooks } from '../../services/bookStorage';
-import { calculateReadingStats, getYearlyBooks } from '../../utils/calculations';
-
+import {
+  calculateReadingStats,
+  getYearlyBooks,
+} from '../../utils/calculations';
+import { useBooks } from '../../hooks/useBooks';
 
 export function DashboardPage() {
   const currentYear = new Date().getFullYear();
-
-  const books = getBooks();
-
+  const { books, isLoading, error } = useBooks();
+  
   const stats = useMemo(() => {
     const yearlyBooks = getYearlyBooks(books, currentYear);
 
@@ -67,25 +68,44 @@ export function DashboardPage() {
         </p>
       </header>
 
-      <section
-        aria-label="Reading statistics"
-        className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4"
-      >
-        {statCards.map((stat) => (
-          <StatCard key={stat.title} {...stat} />
-        ))}
-      </section>
+      {isLoading ? (
+        <div
+          role="status"
+          className="rounded-xl border border-burgundy/10 bg-warm-white p-8 text-center text-dark-brown/60"
+        >
+          Loading your reading statistics...
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        >
+          {error}
+        </div>
+      ) : (
+        <>
+          <section
+            aria-label="Reading statistics"
+            className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4"
+          >
+            {statCards.map((stat) => (
+              <StatCard key={stat.title} {...stat} />
+            ))}
+          </section>
 
-      <section className="rounded-xl border border-burgundy/10 bg-warm-white p-8">
-        <h3 className="font-serif text-2xl text-burgundy">
-          Your Reading Journey
-        </h3>
+          <section className="rounded-xl border border-burgundy/10 bg-warm-white p-8">
+            <h3 className="font-serif text-2xl text-burgundy">
+              Your Reading Journey
+            </h3>
 
-        <p className="mt-3 text-sm text-dark-brown/60">
-          You've read {stats.booksRead} books in {currentYear}.
-          Your monthly reading activity will appear here soon.
-        </p>
-      </section>
+            <p className="mt-3 text-sm text-dark-brown/60">
+              You've read {stats.booksRead}{' '}
+              {stats.booksRead === 1 ? 'book' : 'books'} in {currentYear}.
+              Your monthly reading activity will appear here soon.
+            </p>
+          </section>
+        </>
+      )}
     </div>
   );
 }

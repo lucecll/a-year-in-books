@@ -1,5 +1,13 @@
-import { BookOpen, ChartNoAxesColumn, House, Library } from 'lucide-react';
+import {
+  BookOpen,
+  ChartNoAxesColumn,
+  House,
+  Library,
+  LogOut,
+} from 'lucide-react';
+import { useState } from 'react';
 import { NavLink } from 'react-router';
+import { supabase } from '../../lib/supabase';
 
 const navigation = [
   {
@@ -21,6 +29,32 @@ const navigation = [
 ];
 
 export function Sidebar() {
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  async function handleSignOut() {
+    if (isSigningOut) return;
+
+    setIsSigningOut(true);
+    setSignOutError(null);
+
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        throw error;
+      }
+    } catch (error) {
+      setSignOutError(
+        error instanceof Error
+          ? error.message
+          : 'Failed to sign out.',
+      );
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
   return (
     <aside className="flex w-64 shrink-0 flex-col bg-burgundy px-6 py-8 text-cream">
       <div className="mb-14 flex items-center gap-3">
@@ -57,7 +91,25 @@ export function Sidebar() {
       </nav>
 
       <div className="mt-auto border-t border-cream/20 pt-6">
-        <p className="font-serif text-sm italic text-cream/60">
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={isSigningOut}
+          className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-cream/80 transition-colors hover:bg-burgundy-light/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <LogOut size={19} />
+          <span className="text-sm font-medium">
+            {isSigningOut ? 'Signing out...' : 'Sign Out'}
+          </span>
+        </button>
+
+        {signOutError && (
+          <p role="alert" className="mt-2 px-4 text-xs text-red-200">
+            {signOutError}
+          </p>
+        )}
+
+        <p className="mt-6 font-serif text-sm italic text-cream/60">
           Every book tells a story.
         </p>
       </div>

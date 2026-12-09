@@ -1,42 +1,106 @@
-import type { Book, BookInput } from '../types/book';
+import { supabase } from '../lib/supabase';
 
-const STORAGE_KEY = 'a-year-in-books';
+import type {
+  Book,
+  BookInput,
+} from '../types/book';
 
-export function getBooks(): Book[] {
-  try {
-    const storedBooks = localStorage.getItem(STORAGE_KEY);
-
-    if (!storedBooks) {
-      return [];
-    }
-
-    const parsed: unknown = JSON.parse(storedBooks);
-
-    return Array.isArray(parsed) ? (parsed as Book[]) : [];
-  } catch {
-    return [];
-  }
+interface BookRow {
+  id: string;
+  title: string;
+  author: string;
+  date_read: string;
+  rating: number | null;
+  genre: string | null;
+  language: string | null;
+  publication_year: number | null;
+  source: string | null;
+  reason: string | null;
+  is_reread: boolean;
+  pages: number | null;
 }
 
-function saveBooks(books: Book[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
-}
-
-export function addBook(input: BookInput): Book {
-  const book: Book = {
-    ...input,
-    id: crypto.randomUUID(),
+function mapBook(row: BookRow): Book {
+  return {
+    id: row.id,
+    title: row.title,
+    author: row.author,
+    date: row.date_read,
+    rating: row.rating,
+    genre: row.genre as Book['genre'] ?? '',
+    language: row.language ?? '',
+    publicationYear: row.publication_year,
+    source: row.source as Book['source'] ?? '',
+    reason: row.reason as Book['reason'] ?? '',
+    isReread: row.is_reread,
+    pages: row.pages,
   };
-
-  const books = getBooks();
-
-  saveBooks([...books, book]);
-
-  return book;
 }
 
-export function deleteBook(id: string): void {
-  const books = getBooks();
+export async function getBooks(): Promise<Book[]> {
+  const { data, error } = await supabase
+    .from('books')
+    .select('*')
+    .order('date_read', { ascending: false });
 
-  saveBooks(books.filter((book) => book.id !== id));
+  if (error) {
+    throw error;
+  }
+
+  return (data as BookRow[]).map(mapBook);
+}
+
+export async function addBook(
+  input: BookInput,
+): Promise<Book> {
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError) {
+    throw authError;
+  }
+
+  if (!user) {
+    throw new Error('You must be logged in to add a book');
+  }
+
+  const { data, error } = await supabase
+    .from('books')
+    .insert({
+      user_id: user.id,
+      title: input.title,
+      author: input.author,
+      date_read: input.date,
+      rating: input.rating,
+      genre: input.genre || null,
+      language: input.language || null,
+      publication_year: input.publicationYear,
+      source: input.source || null,
+      reason: input.reason || null,
+      is_reread: input.isReread,
+      pages: input.pages,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return mapBook(data as BookRow);
+}
+
+export async function deleteBook(
+  id: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('books')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    throw error;
+  }
 }
