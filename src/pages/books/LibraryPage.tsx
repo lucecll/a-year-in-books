@@ -1,14 +1,33 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BookOpen, Plus } from 'lucide-react';
 import { addBook, deleteBook, getBooks } from '../../services/bookStorage';
 import type { Book, BookInput } from '../../types/book';
 import { BookForm } from '../../components/books/BookForm';
 import { BookCard } from '../../components/books/BookCard';
+import { filterBooks, INITIAL_BOOK_FILTERS, type BookFilters } from '../../utils/filterBooks';
+import { LibraryFilters } from '../../components/books/LibraryFilters';
 
 
 export function LibraryPage() {
   const [books, setBooks] = useState<Book[]>(getBooks);
   const [isFormOpen, setIsFormOpen] = useState(false);
+
+  const [filters, setFilters] = useState<BookFilters>({
+    ...INITIAL_BOOK_FILTERS,
+  });
+
+  const availableYears = useMemo(() => {
+    const years = books
+      .map((book) => Number(book.date?.slice(0, 4)))
+      .filter((year) => Number.isInteger(year) && year > 0);
+
+    return [...new Set(years)].sort((a, b) => b - a);
+  }, [books]);
+
+  const filteredBooks = useMemo(
+    () => filterBooks(books, filters),
+    [books, filters],
+  );
 
   function handleAddBook(input: BookInput) {
     const book = addBook(input);
@@ -69,6 +88,14 @@ export function LibraryPage() {
         />
       )}
 
+      {books.length > 0 && (
+        <LibraryFilters
+          filters={filters}
+          onChange={setFilters}
+          availableYears={availableYears}
+        />
+      )}
+
       <section aria-label="Your books">
         {books.length === 0 ? (
           <div className="flex flex-col items-center rounded-xl border border-dashed border-burgundy/20 bg-warm-white px-6 py-16 text-center">
@@ -85,14 +112,33 @@ export function LibraryPage() {
               Add your first read to start building your collection.
             </p>
           </div>
+        ) : filteredBooks.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-burgundy/20 bg-warm-white px-6 py-12 text-center">
+            <h3 className="font-serif text-xl text-burgundy">
+              No matching books
+            </h3>
+
+            <p className="mt-2 text-sm text-dark-brown/60">
+              Try adjusting your search or filters.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setFilters({ ...INITIAL_BOOK_FILTERS })}
+              className="mt-4 text-sm font-medium text-burgundy underline"
+            >
+              Clear filters
+            </button>
+          </div>
         ) : (
           <>
             <p className="mb-5 text-sm text-dark-brown/60">
-              {books.length} {books.length === 1 ? 'book' : 'books'} in your library
+              Showing {filteredBooks.length} of {books.length}{' '}
+              {books.length === 1 ? 'book' : 'books'}
             </p>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {books.map((book) => (
+              {filteredBooks.map((book) => (
                 <BookCard
                   key={book.id}
                   book={book}
