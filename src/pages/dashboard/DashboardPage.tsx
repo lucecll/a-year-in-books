@@ -1,40 +1,56 @@
+import { useMemo } from 'react';
 import {
   BookOpen,
   BookText,
   Library,
   Star,
 } from 'lucide-react';
-
 import { StatCard } from '../../components/ui/StatCard';
+import { getBooks } from '../../services/bookStorage';
+import { calculateReadingStats, getYearlyBooks } from '../../utils/calculations';
 
-const stats = [
-  {
-    title: 'Books Read',
-    value: '—',
-    description: 'This year',
-    icon: Library,
-  },
-  {
-    title: 'Pages Read',
-    value: '—',
-    description: 'This year',
-    icon: BookOpen,
-  },
-  {
-    title: 'Average Rating',
-    value: '—',
-    description: 'This year',
-    icon: Star,
-  },
-  {
-    title: 'Favorite Genre',
-    value: '—',
-    description: 'This year',
-    icon: BookText,
-  },
-];
 
 export function DashboardPage() {
+  const currentYear = new Date().getFullYear();
+
+  const books = getBooks();
+
+  const stats = useMemo(() => {
+    const yearlyBooks = getYearlyBooks(books, currentYear);
+
+    return calculateReadingStats(yearlyBooks);
+  }, [books, currentYear]);
+
+  const statCards = [
+    {
+      title: 'Books Read',
+      value: stats.booksRead,
+      description: 'This year',
+      icon: Library,
+    },
+    {
+      title: 'Pages Read',
+      value: stats.pagesRead.toLocaleString(),
+      description: 'This year',
+      icon: BookOpen,
+    },
+    {
+      title: 'Average Rating',
+      value:
+        stats.averageRating !== null
+          ? `${stats.averageRating.toFixed(1)}/5`
+          : '—',
+      description: 'This year',
+      icon: Star,
+    },
+    {
+      title: 'Favorite Genre',
+      value: stats.favoriteGenre ?? '—',
+      description: 'This year',
+      icon: BookText,
+    },
+  ];
+
   return (
     <div className="space-y-10">
       <header>
@@ -47,7 +63,7 @@ export function DashboardPage() {
         </h2>
 
         <p className="mt-3 text-dark-brown/60">
-          A little overview of your literary adventures.
+          A little overview of your literary adventures in {currentYear}.
         </p>
       </header>
 
@@ -55,7 +71,7 @@ export function DashboardPage() {
         aria-label="Reading statistics"
         className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4"
       >
-        {stats.map((stat) => (
+        {statCards.map((stat) => (
           <StatCard key={stat.title} {...stat} />
         ))}
       </section>
@@ -66,8 +82,8 @@ export function DashboardPage() {
         </h3>
 
         <p className="mt-3 text-sm text-dark-brown/60">
-          Your reading activity and monthly statistics will appear here
-          once you've added your books.
+          You've read {stats.booksRead} books in {currentYear}.
+          Your monthly reading activity will appear here soon.
         </p>
       </section>
     </div>
