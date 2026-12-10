@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { PasswordRequirements } from './PasswordRequirements';
 
 export type AuthMode = 'login' | 'register';
 
@@ -96,6 +97,12 @@ export function AuthForm({
           placeholder="Enter your password"
           className={inputClassName}
         />
+
+        {!isLogin && (
+          <div id="password-requirements">
+            <PasswordRequirements password={values.password} />
+          </div>
+        )}
       </div>
 
       {!isLogin && (
