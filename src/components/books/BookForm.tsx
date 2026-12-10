@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import type { BookInput, BookGenre, BookSource, BookReason } from '../../types/book';
+import type { BookInput, BookGenre, BookSource, BookReason, BookLanguage } from '../../types/book';
 import { BOOK_GENRES } from '../../constants/genres';
 import { StarRating } from '../ui/StarRating';
 import { BOOK_SOURCES } from '../../constants/sources';
 import { BOOK_REASONS } from '../../constants/reason';
+import { BOOK_LANGUAGES } from '../../constants/languages';
 
 interface BookFormProps {
   onSubmit: (book: BookInput) => void;
@@ -154,7 +155,7 @@ export function BookForm({ onSubmit, onCancel }: BookFormProps) {
                 id="genre"
                 value={values.genre}
                 onChange={(event) =>
-                updateField('genre', event.target.value as BookGenre | '')
+                updateField('genre', event.target.value as BookGenre)
                 }
                 className={inputClassName}
             >
@@ -173,15 +174,25 @@ export function BookForm({ onSubmit, onCancel }: BookFormProps) {
               Language
             </label>
 
-            <input
+            <select
               id="language"
               value={values.language}
               onChange={(event) =>
-                updateField('language', event.target.value)
+                updateField(
+                  'language',
+                  event.target.value as BookLanguage,
+                )
               }
               className={inputClassName}
-              placeholder="English, French..."
-            />
+            >
+              <option value="">Select a language</option>
+
+              {BOOK_LANGUAGES.map((language) => (
+                <option key={language} value={language}>
+                  {language}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
@@ -219,7 +230,7 @@ export function BookForm({ onSubmit, onCancel }: BookFormProps) {
                 id="source"
                 value={values.source}
                 onChange={(event) =>
-                updateField('source', event.target.value as BookSource | '')
+                updateField('source', event.target.value as BookSource)
                 }
                 className={inputClassName}
             >
@@ -265,7 +276,7 @@ export function BookForm({ onSubmit, onCancel }: BookFormProps) {
                 id="reason"
                 value={values.reason}
                 onChange={(event) =>
-                updateField('reason', event.target.value as BookReason | '')
+                updateField('reason', event.target.value as BookReason)
                 }
                 className={inputClassName}
             >
