@@ -3,7 +3,7 @@ import { BookOpen, Plus } from 'lucide-react';
 import {
   addBook,
   deleteBook,
-} from '../../services/bookStorage';
+} from '../../services/bookService';
 import type { BookInput } from '../../types/book';
 import { BookForm } from '../../components/books/BookForm';
 import { BookCard } from '../../components/books/BookCard';

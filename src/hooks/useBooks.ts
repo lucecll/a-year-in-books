@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getBooks } from '../services/bookStorage';
+import { getBooks } from '../services/bookService';
 import type { Book } from '../types/book';
 
 export function useBooks() {

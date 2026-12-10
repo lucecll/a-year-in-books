@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { BookOpen, ArrowRight } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
-import { supabase } from '../../lib/supabase';
-
-type AuthMode = 'login' | 'register';
+import { signIn, signUp } from '../../services/authService';
+import { validateRegistration } from '../../utils/authValidation';
+import {
+  AuthForm,
+  type AuthFormValues,
+  type AuthMode,
+} from '../../components/auth/AuthForm';
 
 export function AuthPage() {
   const navigate = useNavigate();
@@ -14,10 +18,12 @@ export function AuthPage() {
 
   const [mode, setMode] = useState<AuthMode>('login');
 
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [values, setValues] = useState<AuthFormValues>({
+    username: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,45 +41,41 @@ export function AuthPage() {
       ? requestedPath
       : '/';
 
+  function handleChange(
+    field: keyof AuthFormValues,
+    value: string,
+  ) {
+    setValues((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  }
+
+
   function toggleMode() {
     setMode(isLogin ? 'register' : 'login');
 
-    setUsername('');
-    setPassword('');
-    setConfirmPassword('');
+    setValues((previous) => ({
+      ...previous,
+      username: '',
+      password: '',
+      confirmPassword: '',
+    }));
 
     setError(null);
     setSuccess(null);
-  }
-
-  function validateRegistration(): string | null {
-    if (username.trim().length < 3) {
-      return 'Username must contain at least 3 characters.';
-    }
-
-    if (password.length < 8) {
-      return 'Password must contain at least 8 characters.';
-    }
-
-    if (password !== confirmPassword) {
-      return 'Passwords do not match.';
-    }
-
-    return null;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isSubmitting) {
-      return;
-    }
+    if (isSubmitting) return;
 
     setError(null);
     setSuccess(null);
 
     if (!isLogin) {
-      const validationError = validateRegistration();
+      const validationError = validateRegistration(values);
 
       if (validationError) {
         setError(validationError);
@@ -85,32 +87,17 @@ export function AuthPage() {
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-
-        if (error) {
-          throw error;
-        }
+        await signIn(values.email, values.password);
 
         navigate(redirectTo, { replace: true });
       } else {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: {
-              display_name: username.trim(),
-            },
-          },
-        });
+        const { session } = await signUp(
+          values.username,
+          values.email,
+          values.password,
+        );
 
-        if (error) {
-          throw error;
-        }
-
-        if (data.session) {
+        if (session) {
           navigate(redirectTo, { replace: true });
         } else {
           setSuccess(
@@ -191,112 +178,13 @@ export function AuthPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {!isLogin && (
-              <div>
-                <label
-                  htmlFor="username"
-                  className="mb-2 block text-sm font-medium text-dark-brown"
-                >
-                  Username
-                </label>
-
-                <input
-                  id="username"
-                  type="text"
-                  autoComplete="username"
-                  required
-                  minLength={3}
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  placeholder="Your username"
-                  className="w-full rounded-lg border border-burgundy/20 bg-cream px-4 py-3 text-dark-brown outline-none transition-colors focus:border-burgundy"
-                />
-              </div>
-            )}
-
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-medium text-dark-brown"
-              >
-                Email address
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@example.com"
-                className="w-full rounded-lg border border-burgundy/20 bg-cream px-4 py-3 text-dark-brown outline-none transition-colors focus:border-burgundy"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-medium text-dark-brown"
-              >
-                Password
-              </label>
-
-              <input
-                id="password"
-                type="password"
-                autoComplete={
-                  isLogin ? 'current-password' : 'new-password'
-                }
-                required
-                minLength={isLogin ? undefined : 8}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Enter your password"
-                className="w-full rounded-lg border border-burgundy/20 bg-cream px-4 py-3 text-dark-brown outline-none transition-colors focus:border-burgundy"
-              />
-            </div>
-
-            {!isLogin && (
-              <div>
-                <label
-                  htmlFor="confirm-password"
-                  className="mb-2 block text-sm font-medium text-dark-brown"
-                >
-                  Confirm password
-                </label>
-
-                <input
-                  id="confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={confirmPassword}
-                  onChange={(event) =>
-                    setConfirmPassword(event.target.value)
-                  }
-                  placeholder="Confirm your password"
-                  className="w-full rounded-lg border border-burgundy/20 bg-cream px-4 py-3 text-dark-brown outline-none transition-colors focus:border-burgundy"
-                />
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-burgundy px-5 py-3 font-medium text-cream transition-colors hover:bg-burgundy-light disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isSubmitting
-                ? 'Please wait...'
-                : isLogin
-                  ? 'Sign In'
-                  : 'Create Account'}
-
-              {!isSubmitting && <ArrowRight size={18} />}
-            </button>
-          </form>
+          <AuthForm
+            mode={mode}
+            values={values}
+            onChange={handleChange}
+            onSubmit={handleSubmit}
+            isSubmitting={isSubmitting}
+          />
 
           <div className="mt-8 border-t border-burgundy/10 pt-6 text-center">
             <p className="text-sm text-dark-brown/60">
