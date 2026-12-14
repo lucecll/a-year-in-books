@@ -43,8 +43,10 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/health"
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/v3/api-docs/**",
+                    "/v3/api-docs"
                 ).permitAll()
                 .requestMatchers("/api/books/**").authenticated()
                 .anyRequest().denyAll()
