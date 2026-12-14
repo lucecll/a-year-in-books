@@ -5,6 +5,7 @@ import { AuthPage } from './pages/auth/AuthPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { LibraryPage } from './pages/books/LibraryPage';
 import { StatisticsPage } from './pages/statistics/StatisticsPage';
+import { AccountPage } from './pages/account/AccountPage';
 
 export const router = createBrowserRouter([
   {
@@ -29,6 +30,10 @@ export const router = createBrowserRouter([
           {
             path: 'statistics',
             Component: StatisticsPage,
+          },
+          {
+            path: 'account',
+            Component: AccountPage,
           },
         ],
       },

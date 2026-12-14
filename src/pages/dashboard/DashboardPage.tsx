@@ -12,12 +12,20 @@ import {
 } from '../../utils/calculations';
 import { useBooks } from '../../hooks/useBooks';
 import { getDisplayName } from '../../services/authService';
+import type { ReadingGoal } from '../../types/readingGoal';
+import { getReadingGoal } from '../../services/readingGoalService';
+import { ReadingGoalCard } from '../../components/dashboard/ReadingGoal';
 
 export function DashboardPage() {
   const currentYear = new Date().getFullYear();
   const { books, isLoading, error } = useBooks();
   
   const [displayName, setDisplayName] = useState<string | null>(null);
+  const [readingGoal, setReadingGoal] =
+    useState<ReadingGoal | undefined>(undefined);
+
+  const [isGoalLoading, setIsGoalLoading] = useState(true);
+  const [goalError, setGoalError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadDisplayName() {
@@ -31,12 +39,48 @@ export function DashboardPage() {
 
     void loadDisplayName();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadGoal() {
+      setIsGoalLoading(true);
+      setGoalError(null);
+      setReadingGoal(undefined);
+
+      try {
+        const goal = await getReadingGoal(currentYear);
+
+        if (!cancelled) {
+          setReadingGoal(goal);
+        }
+      } catch {
+        if (!cancelled) {
+          setGoalError('Unable to load your reading goal.');
+        }
+      } finally {
+        if (!cancelled) {
+          setIsGoalLoading(false);
+        }
+      }
+    }
+
+    void loadGoal();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentYear]);
   
   const stats = useMemo(() => {
     const yearlyBooks = getYearlyBooks(books, currentYear);
 
     return calculateReadingStats(yearlyBooks);
   }, [books, currentYear]);
+
+  const booksRead = books.filter((book) => {
+    return Number(book.date?.slice(0, 4)) === currentYear;
+  }).length;
 
   const statCards = [
     {
@@ -87,6 +131,19 @@ export function DashboardPage() {
           A little overview of your literary adventures in {currentYear}.
         </p>
       </header>
+
+      {isGoalLoading ? (
+        <p>Loading reading goal...</p>
+      ) : goalError ? (
+        <p role="alert">{goalError}</p>
+      ) : (
+        <ReadingGoalCard
+          year={currentYear}
+          booksRead={booksRead}
+          goal={readingGoal}
+          onGoalChange={setReadingGoal}
+        />
+      )}
 
       {isLoading ? (
         <div

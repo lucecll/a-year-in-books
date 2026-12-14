@@ -48,3 +48,38 @@ export async function getDisplayName(): Promise<string | null> {
   return data.user?.user_metadata?.display_name ?? null;
 }
 
+export async function updateDisplayName(displayName: string) {
+  const { data, error } = await supabase.auth.updateUser({
+    data: {
+      display_name: displayName.trim(),
+    },
+  });
+
+  if (error) throw error;
+
+  return data.user;
+}
+
+export async function updateReadingGoal(goal: number) {
+  const { data, error } = await supabase.auth.updateUser({
+    data: {
+      reading_goal: goal,
+    },
+  });
+
+  if (error) throw error;
+
+  return data.user;
+}
+
+export async function updatePassword(password: string) {
+  const { data, error } = await supabase.auth.updateUser({
+    password,
+  });
+
+  if (error) throw error;
+
+  return data.user;
+}
+
+

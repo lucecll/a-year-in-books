@@ -4,6 +4,7 @@ import {
   House,
   Library,
   LogOut,
+  UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink } from 'react-router';
@@ -25,6 +26,11 @@ const navigation = [
     label: 'Statistics',
     path: '/statistics',
     icon: ChartNoAxesColumn,
+  },
+  {
+    label: 'My Account',
+    path: '/account',
+    icon: UserRound,
   },
 ];
 
