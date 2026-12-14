@@ -39,3 +39,12 @@ export async function signOut(): Promise<void> {
 
   if (error) throw error;
 }
+
+export async function getDisplayName(): Promise<string | null> {
+  const { data, error } = await supabase.auth.getUser();
+
+  if (error) throw error;
+
+  return data.user?.user_metadata?.display_name ?? null;
+}
+

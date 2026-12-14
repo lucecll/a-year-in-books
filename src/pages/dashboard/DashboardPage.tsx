@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   BookText,
@@ -11,10 +11,26 @@ import {
   getYearlyBooks,
 } from '../../utils/calculations';
 import { useBooks } from '../../hooks/useBooks';
+import { getDisplayName } from '../../services/authService';
 
 export function DashboardPage() {
   const currentYear = new Date().getFullYear();
   const { books, isLoading, error } = useBooks();
+  
+  const [displayName, setDisplayName] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadDisplayName() {
+      try {
+        const name = await getDisplayName();
+        setDisplayName(name);
+      } catch (error) {
+        console.error('Failed to load display name:', error);
+      }
+    }
+
+    void loadDisplayName();
+  }, []);
   
   const stats = useMemo(() => {
     const yearlyBooks = getYearlyBooks(books, currentYear);
@@ -60,8 +76,12 @@ export function DashboardPage() {
         </p>
 
         <h2 className="font-serif text-4xl font-semibold text-burgundy">
-          Your Reading Dashboard
+          Hi, {displayName ?? 'Reader'}!
         </h2>
+
+        <h3 className="mt-4 font-serif text-2xl font-medium text-burgundy">
+          Your Reading Dashboard
+        </h3>
 
         <p className="mt-3 text-dark-brown/60">
           A little overview of your literary adventures in {currentYear}.
