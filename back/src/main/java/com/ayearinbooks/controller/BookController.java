@@ -8,8 +8,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,9 +26,9 @@ public class BookController {
 
     @GetMapping
     public ResponseEntity<List<BookResponse>> getBooks(
-        @AuthenticationPrincipal Jwt jwt
+        Authentication authentication
     ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
+        UUID userId = UUID.fromString(authentication.getName());
 
         return ResponseEntity.ok(bookService.getBooks(userId));
     }
@@ -37,9 +36,9 @@ public class BookController {
     @GetMapping("/{id}")
     public ResponseEntity<BookResponse> getBook(
         @PathVariable UUID id,
-        @AuthenticationPrincipal Jwt jwt
+        Authentication authentication
     ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
+        UUID userId = UUID.fromString(authentication.getName());
 
         return ResponseEntity.ok(bookService.getBook(id, userId));
     }
@@ -47,9 +46,9 @@ public class BookController {
     @PostMapping
     public ResponseEntity<BookResponse> createBook(
         @Valid @RequestBody BookRequest request,
-        @AuthenticationPrincipal Jwt jwt
+        Authentication authentication
     ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
+        UUID userId = UUID.fromString(authentication.getName());
 
         BookResponse book = bookService.createBook(request, userId);
 
@@ -62,9 +61,9 @@ public class BookController {
     public ResponseEntity<BookResponse> updateBook(
         @PathVariable UUID id,
         @Valid @RequestBody BookRequest request,
-        @AuthenticationPrincipal Jwt jwt
+        Authentication authentication
     ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
+        UUID userId = UUID.fromString(authentication.getName());
 
         return ResponseEntity.ok(
             bookService.updateBook(id, request, userId)
@@ -74,9 +73,9 @@ public class BookController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBook(
         @PathVariable UUID id,
-        @AuthenticationPrincipal Jwt jwt
+        Authentication authentication
     ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
+        UUID userId = UUID.fromString(authentication.getName());
 
         bookService.deleteBook(id, userId);
 

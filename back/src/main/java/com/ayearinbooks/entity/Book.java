@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Min;
 
 @Entity
 @Table(name = "books", schema = "public")
@@ -51,7 +52,8 @@ public class Book {
     @Column(name = "is_reread")
     private Boolean isReread;
 
-    @Column(name = "pages")
+    @Min(value = 1, message = "Pages must be greater than 0")
+    @Column(name = "pages", nullable=true)
     private Integer pages;
 
     public UUID getId() {
