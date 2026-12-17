@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getBooks } from '../services/bookService';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { bookService } from '../services/bookService';
 import type { Book } from '../types/book';
 
 export function useBooks() {
@@ -7,27 +7,41 @@ export function useBooks() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const requestId = useRef(0);
+
   const refreshBooks = useCallback(async () => {
+    const currentRequest = ++requestId.current;
+
+    setIsLoading(true);
+    setError(null);
+
     try {
-      setIsLoading(true);
-      setError(null);
+      const savedBooks = await bookService.getAll();
 
-      const savedBooks = await getBooks();
-
-      setBooks(savedBooks);
+      if (currentRequest === requestId.current) {
+        setBooks(savedBooks);
+      }
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : 'Failed to load books',
-      );
+      if (currentRequest === requestId.current) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : 'Failed to load books',
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (currentRequest === requestId.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     void refreshBooks();
+
+    return () => {
+      requestId.current++;
+    };
   }, [refreshBooks]);
 
   return {

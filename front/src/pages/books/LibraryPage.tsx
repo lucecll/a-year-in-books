@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { BookOpen, Plus } from 'lucide-react';
-import {
-  addBook,
-  deleteBook,
-} from '../../services/bookService';
-import type { BookInput } from '../../types/book';
+
+import { bookService } from '../../services/bookService';
+import type { BookRequest } from '../../types/book';
+
 import { BookForm } from '../../components/books/BookForm';
 import { BookCard } from '../../components/books/BookCard';
 import { LibraryFilters } from '../../components/books/LibraryFilters';
@@ -45,11 +44,11 @@ export function LibraryPage() {
     [books, filters],
   );
 
-  async function handleAddBook(input: BookInput) {
+  async function handleAddBook(input: BookRequest) {
     try {
       setMutationError(null);
 
-      await addBook(input);
+      await bookService.create(input);
       await refreshBooks();
 
       setIsFormOpen(false);
@@ -74,7 +73,7 @@ export function LibraryPage() {
     try {
       setMutationError(null);
 
-      await deleteBook(id);
+      await bookService.delete(id);
       await refreshBooks();
     } catch (error) {
       setMutationError(

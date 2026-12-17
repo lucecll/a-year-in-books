@@ -1,18 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { BookOpen, LockKeyhole, UserRound } from 'lucide-react';
-
 import { useAuth } from '../../hooks/useAuth';
-
-import {
-  updateDisplayName,
-  updatePassword,
-} from '../../services/authService';
-
-import {
-  getReadingGoal,
-  saveReadingGoal,
-} from '../../services/readingGoalService';
-
+import { authService } from '../../services/authService';
+import { userService } from '../../services/userService';
+import { readingGoalService } from '../../services/readingGoalService';
 import { PASSWORD_RULES } from '../../utils/authValidation';
 import { PasswordRequirements } from '../../components/auth/PasswordRequirements';
 
@@ -32,13 +23,14 @@ export function AccountPage() {
 
   const currentYear = new Date().getFullYear();
 
-  const [displayName, setDisplayName] = useState(
-    user?.user_metadata?.display_name ?? '',
-  );
+  const [email, setEmail] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   const [readingGoal, setReadingGoal] = useState<number | ''>('');
   const [isLoadingGoal, setIsLoadingGoal] = useState(true);
 
+  const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -53,8 +45,42 @@ export function AccountPage() {
   >({});
 
   useEffect(() => {
-    setDisplayName(user?.user_metadata?.display_name ?? '');
-  }, [user?.user_metadata?.display_name]);
+    let cancelled = false;
+
+    async function loadProfile() {
+      if (!user) {
+        setEmail('');
+        setDisplayName('');
+        setIsLoadingProfile(false);
+        return;
+      }
+
+      setIsLoadingProfile(true);
+
+      try {
+        const profile = await userService.getCurrentUser();
+
+        if (!cancelled) {
+          setEmail(profile.email);
+          setDisplayName(profile.displayName ?? '');
+        }
+      } catch (error) {
+        if (!cancelled) {
+          handleError('profile', error);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingProfile(false);
+        }
+      }
+    }
+
+    void loadProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,10 +96,10 @@ export function AccountPage() {
       setReadingGoal('');
 
       try {
-        const goal = await getReadingGoal(currentYear);
+        const goal = await readingGoalService.getByYear(currentYear);
 
         if (!cancelled) {
-          setReadingGoal(goal?.target_books ?? '');
+          setReadingGoal(goal?.targetBooks ?? '');
         }
       } catch (error) {
         if (!cancelled) {
@@ -107,13 +133,13 @@ export function AccountPage() {
 
   function handleError(section: Section, error: unknown) {
     const message =
-        error instanceof Error
+      error instanceof Error
         ? error.message
         : 'An unexpected error occurred.';
 
     setErrors((previous) => ({
-        ...previous,
-        [section]: message,
+      ...previous,
+      [section]: message,
     }));
   }
 
@@ -134,7 +160,11 @@ export function AccountPage() {
     setIsSaving('profile');
 
     try {
-      await updateDisplayName(displayName);
+      const updatedUser = await userService.updateProfile({
+        displayName: displayName.trim(),
+      });
+
+      setDisplayName(updatedUser.displayName);
 
       setMessages((previous) => ({
         ...previous,
@@ -169,12 +199,12 @@ export function AccountPage() {
     setIsSaving('goal');
 
     try {
-      const updatedGoal = await saveReadingGoal(
-        currentYear,
-        readingGoal,
-      );
+      const updatedGoal = await readingGoalService.save({
+        year: currentYear,
+        targetBooks: readingGoal,
+      });
 
-      setReadingGoal(updatedGoal.target_books);
+      setReadingGoal(updatedGoal.targetBooks);
 
       setMessages((previous) => ({
         ...previous,
@@ -193,6 +223,14 @@ export function AccountPage() {
     event.preventDefault();
 
     clearFeedback('password');
+
+    if (!currentPassword) {
+      setErrors((previous) => ({
+        ...previous,
+        password: 'Please enter your current password.',
+      }));
+      return;
+    }
 
     const failedRule = PASSWORD_RULES.find(
       (rule) => !rule.validate(password),
@@ -217,8 +255,12 @@ export function AccountPage() {
     setIsSaving('password');
 
     try {
-      await updatePassword(password);
+      await authService.changePassword({
+        currentPassword,
+        newPassword: password,
+      });
 
+      setCurrentPassword('');
       setPassword('');
       setConfirmPassword('');
 
@@ -295,7 +337,7 @@ export function AccountPage() {
             <input
               id="email"
               type="email"
-              value={user?.email ?? ''}
+              value={email}
               disabled
               className={`${inputClassName} cursor-not-allowed opacity-60`}
             />
@@ -316,6 +358,7 @@ export function AccountPage() {
               required
               minLength={3}
               value={displayName}
+              disabled={isLoadingProfile}
               onChange={(event) =>
                 setDisplayName(event.target.value)
               }
@@ -325,7 +368,7 @@ export function AccountPage() {
 
           <button
             type="submit"
-            disabled={isSaving !== null}
+            disabled={isSaving !== null || isLoadingProfile || !user}
             className={buttonClassName}
           >
             {isSaving === 'profile'
@@ -422,6 +465,24 @@ export function AccountPage() {
           className="space-y-5"
         >
           <div>
+            <label htmlFor="currentPassword" className={labelClassName}>
+              Current Password
+            </label>
+
+            <input
+              id="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={currentPassword}
+              onChange={(event) =>
+                setCurrentPassword(event.target.value)
+              }
+              className={inputClassName}
+            />
+          </div>
+
+          <div>
             <label htmlFor="newPassword" className={labelClassName}>
               New Password
             </label>
@@ -465,7 +526,7 @@ export function AccountPage() {
 
           <button
             type="submit"
-            disabled={isSaving !== null}
+            disabled={isSaving !== null || !user}
             className={buttonClassName}
           >
             {isSaving === 'password'

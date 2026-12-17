@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
-import { signIn, signUp } from '../../services/authService';
+import { authService } from '../../services/authService';
 import { validateRegistration } from '../../utils/authValidation';
 import {
   AuthForm,
@@ -14,7 +14,11 @@ export function AuthPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const {
+    user,
+    isLoading: isAuthLoading,
+    refreshAuth
+  } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>('login');
 
@@ -27,19 +31,11 @@ export function AuthPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   const isLogin = mode === 'login';
 
   const requestedPath =
     (location.state as { from?: string } | null)?.from;
-
-  const redirectTo =
-    requestedPath?.startsWith('/') &&
-    !requestedPath.startsWith('//') &&
-    !requestedPath.startsWith('/auth')
-      ? requestedPath
-      : '/';
 
   function handleChange(
     field: keyof AuthFormValues,
@@ -50,7 +46,6 @@ export function AuthPage() {
       [field]: value,
     }));
   }
-
 
   function toggleMode() {
     setMode(isLogin ? 'register' : 'login');
@@ -63,7 +58,6 @@ export function AuthPage() {
     }));
 
     setError(null);
-    setSuccess(null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -72,7 +66,6 @@ export function AuthPage() {
     if (isSubmitting) return;
 
     setError(null);
-    setSuccess(null);
 
     if (!isLogin) {
       const validationError = validateRegistration(values);
@@ -87,24 +80,21 @@ export function AuthPage() {
 
     try {
       if (isLogin) {
-        await signIn(values.email, values.password);
-
-        navigate(redirectTo, { replace: true });
+        await authService.login({
+          email: values.email,
+          password: values.password,
+        });
       } else {
-        const { session } = await signUp(
-          values.username,
-          values.email,
-          values.password,
-        );
-
-        if (session) {
-          navigate(redirectTo, { replace: true });
-        } else {
-          setSuccess(
-            'Your account has been created. Please check your email to confirm your registration.',
-          );
-        }
+        await authService.register({
+          displayName: values.username,
+          email: values.email,
+          password: values.password,
+        });
       }
+
+      await refreshAuth();
+
+      navigate('/', { replace: true });
     } catch (error) {
       setError(
         error instanceof Error
@@ -127,7 +117,7 @@ export function AuthPage() {
   }
 
   if (user) {
-    return <Navigate to={redirectTo} replace />;
+    return <Navigate to={'/'} replace />;
   }
 
   return (
@@ -166,15 +156,6 @@ export function AuthPage() {
               className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
             >
               {error}
-            </div>
-          )}
-
-          {success && (
-            <div
-              role="status"
-              className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700"
-            >
-              {success}
             </div>
           )}
 

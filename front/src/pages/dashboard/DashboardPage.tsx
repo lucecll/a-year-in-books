@@ -5,54 +5,73 @@ import {
   Library,
   Star,
 } from 'lucide-react';
+
 import { StatCard } from '../../components/ui/StatCard';
+import { ReadingGoalCard } from '../../components/dashboard/ReadingGoal';
+
 import {
   calculateReadingStats,
   getYearlyBooks,
 } from '../../utils/calculations';
+
 import { useBooks } from '../../hooks/useBooks';
-import { getDisplayName } from '../../services/authService';
+
+import { authService } from '../../services/authService';
+import { readingGoalService } from '../../services/readingGoalService';
+
 import type { ReadingGoal } from '../../types/readingGoal';
-import { getReadingGoal } from '../../services/readingGoalService';
-import { ReadingGoalCard } from '../../components/dashboard/ReadingGoal';
+import { userService } from '../../services/userService';
 
 export function DashboardPage() {
   const currentYear = new Date().getFullYear();
+
   const { books, isLoading, error } = useBooks();
-  
+
   const [displayName, setDisplayName] = useState<string | null>(null);
-  const [readingGoal, setReadingGoal] =
-    useState<ReadingGoal | undefined>(undefined);
+
+  const [readingGoal, setReadingGoal] = useState<
+    ReadingGoal | undefined
+  >(undefined);
 
   const [isGoalLoading, setIsGoalLoading] = useState(true);
   const [goalError, setGoalError] = useState<string | null>(null);
 
+  // Load user display name
   useEffect(() => {
+    let cancelled = false;
+
     async function loadDisplayName() {
       try {
-        const name = await getDisplayName();
-        setDisplayName(name);
+        const name = (await userService.getCurrentUser()).displayName;
+
+        if (!cancelled) {
+          setDisplayName(name);
+        }
       } catch (error) {
         console.error('Failed to load display name:', error);
       }
     }
 
     void loadDisplayName();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  // Load reading goal
   useEffect(() => {
     let cancelled = false;
 
     async function loadGoal() {
       setIsGoalLoading(true);
       setGoalError(null);
-      setReadingGoal(undefined);
 
       try {
-        const goal = await getReadingGoal(currentYear);
+        const goal = await readingGoalService.getByYear(currentYear);
 
         if (!cancelled) {
-          setReadingGoal(goal);
+          setReadingGoal(goal ?? undefined);
         }
       } catch {
         if (!cancelled) {
@@ -71,16 +90,13 @@ export function DashboardPage() {
       cancelled = true;
     };
   }, [currentYear]);
-  
+
+  // Calculate statistics for the current year
   const stats = useMemo(() => {
     const yearlyBooks = getYearlyBooks(books, currentYear);
 
     return calculateReadingStats(yearlyBooks);
   }, [books, currentYear]);
-
-  const booksRead = books.filter((book) => {
-    return Number(book.date?.slice(0, 4)) === currentYear;
-  }).length;
 
   const statCards = [
     {
@@ -132,19 +148,25 @@ export function DashboardPage() {
         </p>
       </header>
 
-      {isGoalLoading ? (
-        <p>Loading reading goal...</p>
+      {/* Reading goal */}
+      {isGoalLoading || isLoading ? (
+        <p role="status">Loading reading goal...</p>
       ) : goalError ? (
         <p role="alert">{goalError}</p>
+      ) : error ? (
+        <p role="alert">
+          Unable to calculate reading goal progress.
+        </p>
       ) : (
         <ReadingGoalCard
           year={currentYear}
-          booksRead={booksRead}
+          booksRead={stats.booksRead}
           goal={readingGoal}
           onGoalChange={setReadingGoal}
         />
       )}
 
+      {/* Reading statistics */}
       {isLoading ? (
         <div
           role="status"
@@ -177,8 +199,9 @@ export function DashboardPage() {
 
             <p className="mt-3 text-sm text-dark-brown/60">
               You've read {stats.booksRead}{' '}
-              {stats.booksRead === 1 ? 'book' : 'books'} in {currentYear}.
-              Your monthly reading activity will appear here soon.
+              {stats.booksRead === 1 ? 'book' : 'books'} in{' '}
+              {currentYear}. Your monthly reading activity will
+              appear here soon.
             </p>
           </section>
         </>

@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink } from 'react-router';
-import { supabase } from '../../lib/supabase';
+import { authService } from '../../services/authService';
+import { useAuth } from '../../hooks/useAuth';
 
 const navigation = [
   {
@@ -38,6 +39,8 @@ export function Sidebar() {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
+  const { refreshAuth } = useAuth();
+
   async function handleSignOut() {
     if (isSigningOut) return;
 
@@ -45,11 +48,9 @@ export function Sidebar() {
     setSignOutError(null);
 
     try {
-      const { error } = await supabase.auth.signOut();
+      authService.logout();
 
-      if (error) {
-        throw error;
-      }
+      await refreshAuth()
     } catch (error) {
       setSignOutError(
         error instanceof Error

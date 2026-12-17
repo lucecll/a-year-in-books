@@ -1,85 +1,49 @@
-import { supabase } from '../lib/supabase';
+import { api } from "../lib/api";
+import { AuthResponse, ChangePasswordRequest, LoginRequest, RegisterRequest } from "../types/auth";
 
-export async function signIn(
-  email: string,
-  password: string,
-) {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim(),
-    password,
-  });
+const TOKEN_KEY = "accessToken";
 
-  if (error) throw error;
+export const authService = {
+  register: async (request: RegisterRequest): Promise<AuthResponse> => {
+    const response = await api<AuthResponse>("/auth/register", {
+      method: "POST",
+      authenticated: false,
+      body: JSON.stringify(request),
+    });
 
-  return data;
-}
+    localStorage.setItem(TOKEN_KEY, response.accessToken);
 
-export async function signUp(
-  username: string,
-  email: string,
-  password: string,
-) {
-  const { data, error } = await supabase.auth.signUp({
-    email: email.trim(),
-    password,
-    options: {
-      data: {
-        display_name: username.trim(),
-      },
-    },
-  });
+    return response;
+  },
 
-  if (error) throw error;
+  login: async (request: LoginRequest): Promise<AuthResponse> => {
+    const response = await api<AuthResponse>("/auth/login", {
+      method: "POST",
+      authenticated: false,
+      body: JSON.stringify(request),
+    });
 
-  return data;
-}
+    localStorage.setItem(TOKEN_KEY, response.accessToken);
 
-export async function signOut(): Promise<void> {
-  const { error } = await supabase.auth.signOut();
+    return response;
+  },
 
-  if (error) throw error;
-}
+  logout: (): void => {
+    localStorage.removeItem(TOKEN_KEY);
+  },
 
-export async function getDisplayName(): Promise<string | null> {
-  const { data, error } = await supabase.auth.getUser();
+  getToken: (): string | null => {
+    return localStorage.getItem(TOKEN_KEY);
+  },
 
-  if (error) throw error;
+  isAuthenticated: (): boolean => {
+    return !!localStorage.getItem(TOKEN_KEY);
+  },
 
-  return data.user?.user_metadata?.display_name ?? null;
-}
-
-export async function updateDisplayName(displayName: string) {
-  const { data, error } = await supabase.auth.updateUser({
-    data: {
-      display_name: displayName.trim(),
-    },
-  });
-
-  if (error) throw error;
-
-  return data.user;
-}
-
-export async function updateReadingGoal(goal: number) {
-  const { data, error } = await supabase.auth.updateUser({
-    data: {
-      reading_goal: goal,
-    },
-  });
-
-  if (error) throw error;
-
-  return data.user;
-}
-
-export async function updatePassword(password: string) {
-  const { data, error } = await supabase.auth.updateUser({
-    password,
-  });
-
-  if (error) throw error;
-
-  return data.user;
-}
-
-
+  changePassword: (request: ChangePasswordRequest): Promise<void> => {
+    return api<void>("/auth/change-password", {
+      method: "PUT",
+      body: JSON.stringify(request),
+    });
+  },
+};

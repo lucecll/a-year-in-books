@@ -27,3 +27,5 @@ export interface Book {
 }
 
 export type BookInput = Omit<Book, 'id'>;
+
+export type BookRequest = Omit<Book, 'id'>;

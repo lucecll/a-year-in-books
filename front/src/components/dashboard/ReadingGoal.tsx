@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReadingGoal } from '../../types/readingGoal';
-import { saveReadingGoal } from '../../services/readingGoalService';
+import { readingGoalService } from '../../services/readingGoalService';
 
 interface ReadingGoalCardProps {
   year: number;
@@ -17,13 +17,13 @@ export function ReadingGoalCard({
 }: ReadingGoalCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [target, setTarget] = useState(
-    goal?.target_books.toString() ?? '',
+    goal?.targetBooks.toString() ?? '',
   );
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const progress = goal
-    ? Math.min((booksRead / goal.target_books) * 100, 100)
+    ? Math.min((booksRead / goal.targetBooks) * 100, 100)
     : 0;
 
   async function handleSave() {
@@ -38,7 +38,7 @@ export function ReadingGoalCard({
     setError(null);
 
     try {
-      const updatedGoal = await saveReadingGoal(year, targetBooks);
+      const updatedGoal = await readingGoalService.save({year, targetBooks});
 
       onGoalChange(updatedGoal);
       setIsEditing(false);
@@ -50,7 +50,7 @@ export function ReadingGoalCard({
   }
 
   function handleEdit() {
-    setTarget(goal?.target_books.toString() ?? '');
+    setTarget(goal?.targetBooks.toString() ?? '');
     setError(null);
     setIsEditing(true);
   }
@@ -129,7 +129,7 @@ export function ReadingGoalCard({
             </span>
 
             <span className="text-stone-500">
-              / {goal.target_books} books
+              / {goal.targetBooks} books
             </span>
           </div>
 
@@ -137,8 +137,8 @@ export function ReadingGoalCard({
             role="progressbar"
             aria-label={`${year} reading goal`}
             aria-valuemin={0}
-            aria-valuemax={goal.target_books}
-            aria-valuenow={Math.min(booksRead, goal.target_books)}
+            aria-valuemax={goal.targetBooks}
+            aria-valuenow={Math.min(booksRead, goal.targetBooks)}
             className="h-3 overflow-hidden rounded-full bg-stone-100"
           >
             <div
@@ -151,11 +151,11 @@ export function ReadingGoalCard({
             <span>{Math.round(progress)}% completed</span>
 
             <span>
-              {Math.max(goal.target_books - booksRead, 0)} books remaining
+              {Math.max(goal.targetBooks - booksRead, 0)} books remaining
             </span>
           </div>
 
-          {booksRead >= goal.target_books && (
+          {booksRead >= goal.targetBooks && (
             <p className="font-medium text-emerald-700">
               Congratulations! You've reached your reading goal!
             </p>

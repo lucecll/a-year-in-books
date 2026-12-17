@@ -1,16 +1,21 @@
 import {
   createContext,
+  useCallback,
   useEffect,
   useState,
   type ReactNode,
 } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+
+import { authService } from '../services/authService';
+import { userService } from '../services/userService';
+import type { User } from '../types/user';
 
 export interface AuthContextValue {
   user: User | null;
-  session: Session | null;
+  isAuthenticated: boolean;
   isLoading: boolean;
+  refreshAuth: () => Promise<void>;
+  signOut: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(
@@ -22,33 +27,46 @@ interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    let isActive = true;
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!isActive) return;
-
-      setSession(session);
+  const refreshAuth = useCallback(async () => {
+    if (!authService.isAuthenticated()) {
+      setUser(null);
       setIsLoading(false);
-    });
+      return;
+    }
 
-    return () => {
-      isActive = false;
-      subscription.unsubscribe();
-    };
+    setIsLoading(true);
+
+    try {
+      const currentUser = await userService.getCurrentUser();
+      setUser(currentUser);
+    } catch (error) {
+      console.error('Failed to load authenticated user:', error);
+      setUser(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshAuth();
+  }, [refreshAuth]);
+
+  const signOut = useCallback(() => {
+    authService.logout();
+    setUser(null);
   }, []);
 
   return (
     <AuthContext.Provider
       value={{
-        user: session?.user ?? null,
-        session,
+        user,
+        isAuthenticated: user !== null,
         isLoading,
+        refreshAuth,
+        signOut,
       }}
     >
       {children}
