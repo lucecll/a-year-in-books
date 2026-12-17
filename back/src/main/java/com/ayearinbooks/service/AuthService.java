@@ -6,6 +6,7 @@ import com.ayearinbooks.dto.auth.AuthResponse;
 import com.ayearinbooks.entity.User;
 import com.ayearinbooks.repository.UserRepository;
 import com.ayearinbooks.security.JwtService;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
+import java.util.UUID;
+
+import com.ayearinbooks.dto.user.ChangePasswordRequest;
+import com.ayearinbooks.exception.ResourceNotFoundException;
 
 @Service
 public class AuthService {
@@ -89,5 +94,32 @@ public class AuthService {
                 jwtService.generateToken(user),
                 "Bearer"
         );
+    }
+
+    @Transactional
+    public void changePassword(
+        UUID userId,
+        ChangePasswordRequest request
+    ) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "User not found"
+            ));
+
+        if (!passwordEncoder.matches(
+            request.currentPassword(),
+            user.getPasswordHash()
+        )) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Current password is incorrect"
+            );
+        }
+
+        user.setPasswordHash(
+            passwordEncoder.encode(request.newPassword())
+        );
+
+        userRepository.save(user);
     }
 }
