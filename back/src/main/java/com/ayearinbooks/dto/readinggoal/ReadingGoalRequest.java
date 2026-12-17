@@ -1,0 +1,12 @@
+package com.ayearinbooks.dto.readinggoal;
+
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+public record ReadingGoalRequest(
+    
+    @NotNull
+    @Min(1)
+    Integer targetBooks
+
+) {}

@@ -1,24 +1,54 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# ==============================
+# Environment variables
+# ==============================
+.env
+.env.*
+!.env.example
+!.env.*.example
 
-node_modules
-dist
-dist-ssr
-*.local
+# ==============================
+# Frontend (React / Vite)
+# ==============================
+front/node_modules/
+front/dist/
+front/dist-ssr/
+front/coverage/
+front/.vite/
+front/*.local
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# ==============================
+# Backend (Spring Boot / Maven)
+# ==============================
+back/target/
+back/build/
+back/.gradle/
+
+# Maven wrapper
+!back/mvnw
+!back/mvnw.cmd
+!back/.mvn/wrapper/maven-wrapper.properties
+!back/.mvn/wrapper/maven-wrapper.jar
+
+# ==============================
+# IDE
+# ==============================
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+
+# ==============================
+# Operating systems
+# ==============================
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
+
+# ==============================
+# Logs
+# ==============================
+*.log
+logs/
