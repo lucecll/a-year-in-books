@@ -1,17 +1,17 @@
 package com.ayearinbooks.controller;
 
-import jakarta.validation.Valid;
-
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-
 import com.ayearinbooks.dto.readinggoal.ReadingGoalRequest;
 import com.ayearinbooks.dto.readinggoal.ReadingGoalResponse;
 import com.ayearinbooks.service.ReadingGoalService;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/reading-goals")
@@ -25,49 +25,48 @@ public class ReadingGoalController {
 
     @GetMapping
     public ResponseEntity<List<ReadingGoalResponse>> getAll(
-        @AuthenticationPrincipal Jwt jwt
+        Authentication authentication
     ) {
-        return ResponseEntity.ok(
-            readingGoalService.getAll(jwt)
-        );
-    }
+        UUID userId = UUID.fromString(authentication.getName());
 
-    @GetMapping("/current")
-    public ResponseEntity<ReadingGoalResponse> getCurrentYear(
-        @AuthenticationPrincipal Jwt jwt
-    ) {
-        return readingGoalService.getCurrentYear(jwt)
-            .map(ResponseEntity::ok)
-            .orElseGet(() -> ResponseEntity.noContent().build());
+        return ResponseEntity.ok(
+            readingGoalService.getAll(userId)
+        );
     }
 
     @GetMapping("/{year}")
     public ResponseEntity<ReadingGoalResponse> getByYear(
-        @AuthenticationPrincipal Jwt jwt,
+        Authentication authentication,
         @PathVariable Integer year
     ) {
-        return readingGoalService.getByYear(jwt, year)
+        UUID userId = UUID.fromString(authentication.getName());
+
+        return readingGoalService.getByYear(userId, year)
             .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PutMapping("/{year}")
     public ResponseEntity<ReadingGoalResponse> save(
-        @AuthenticationPrincipal Jwt jwt,
+        Authentication authentication,
         @PathVariable Integer year,
         @Valid @RequestBody ReadingGoalRequest request
     ) {
+        UUID userId = UUID.fromString(authentication.getName());
+
         return ResponseEntity.ok(
-            readingGoalService.save(jwt, year, request)
+            readingGoalService.save(userId, year, request)
         );
     }
 
     @DeleteMapping("/{year}")
     public ResponseEntity<Void> delete(
-        @AuthenticationPrincipal Jwt jwt,
+        Authentication authentication,
         @PathVariable Integer year
     ) {
-        readingGoalService.delete(jwt, year);
+        UUID userId = UUID.fromString(authentication.getName());
+
+        readingGoalService.delete(userId, year);
 
         return ResponseEntity.noContent().build();
     }

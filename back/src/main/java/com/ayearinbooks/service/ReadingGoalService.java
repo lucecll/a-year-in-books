@@ -1,15 +1,13 @@
 package com.ayearinbooks.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-
-import java.time.Year;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.ayearinbooks.dto.readinggoal.ReadingGoalRequest;
 import com.ayearinbooks.dto.readinggoal.ReadingGoalResponse;
@@ -32,11 +30,9 @@ public class ReadingGoalService {
     }
 
     @Transactional(readOnly = true)
-    public List<ReadingGoalResponse> getAll(Jwt jwt) {
-        UUID userUuid = UUID.fromString(jwt.getSubject());
-
+    public List<ReadingGoalResponse> getAll(UUID userId) {
         return readingGoalRepository
-            .findByUserIdOrderByYearDesc(userUuid)
+            .findByUserIdOrderByYearDesc(userId)
             .stream()
             .map(readingGoalMapper::toResponse)
             .toList();
@@ -44,35 +40,26 @@ public class ReadingGoalService {
 
     @Transactional(readOnly = true)
     public Optional<ReadingGoalResponse> getByYear(
-        Jwt jwt,
+        UUID userId,
         Integer year
     ) {
-        UUID userUuid = UUID.fromString(jwt.getSubject());
-
         return readingGoalRepository
-            .findByUserIdAndYear(userUuid, year)
+            .findByUserIdAndYear(userId, year)
             .map(readingGoalMapper::toResponse);
-    }
-
-    @Transactional(readOnly = true)
-    public Optional<ReadingGoalResponse> getCurrentYear(Jwt jwt) {
-        return getByYear(jwt, Year.now().getValue());
     }
 
     @Transactional
     public ReadingGoalResponse save(
-        Jwt jwt,
+        UUID userId,
         Integer year,
         ReadingGoalRequest request
     ) {
-        UUID userUuid = UUID.fromString(jwt.getSubject());
-
         ReadingGoal readingGoal = readingGoalRepository
-            .findByUserIdAndYear(userUuid, year)
+            .findByUserIdAndYear(userId, year)
             .orElseGet(() -> {
                 ReadingGoal newGoal = new ReadingGoal();
 
-                newGoal.setUserId(userUuid);
+                newGoal.setUserId(userId);
                 newGoal.setYear(year);
 
                 return newGoal;
@@ -86,11 +73,9 @@ public class ReadingGoalService {
     }
 
     @Transactional
-    public void delete(Jwt jwt, Integer year) {
-        UUID userUuid = UUID.fromString(jwt.getSubject());
-
+    public void delete(UUID userId, Integer year) {
         ReadingGoal readingGoal = readingGoalRepository
-            .findByUserIdAndYear(userUuid, year)
+            .findByUserIdAndYear(userId, year)
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "Reading goal not found"
