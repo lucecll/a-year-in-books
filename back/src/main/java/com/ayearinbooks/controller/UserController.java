@@ -1,15 +1,15 @@
 package com.ayearinbooks.controller;
 
-import jakarta.validation.Valid;
+import com.ayearinbooks.service.UserService;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
 
 import com.ayearinbooks.dto.user.UserRequest;
 import com.ayearinbooks.dto.user.UserResponse;
-import com.ayearinbooks.service.UserService;
 
 @RestController
 @RequestMapping("/api/users")
@@ -23,20 +23,39 @@ public class UserController {
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(
-        @AuthenticationPrincipal Jwt jwt
+            Authentication authentication
     ) {
+        UUID userId = getUserId(authentication);
+
         return ResponseEntity.ok(
-            userService.getCurrentUser(jwt)
+                userService.getCurrentUser(userId)
         );
     }
 
-    @PatchMapping("/me")
+    @PutMapping("/me")
     public ResponseEntity<UserResponse> updateCurrentUser(
-        @AuthenticationPrincipal Jwt jwt,
-        @Valid @RequestBody UserRequest request
+            Authentication authentication,
+            @RequestBody UserRequest request
     ) {
+        UUID userId = getUserId(authentication);
+
         return ResponseEntity.ok(
-            userService.updateCurrentUser(jwt, request)
+                userService.updateCurrentUser(userId, request)
         );
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deleteCurrentUser(
+            Authentication authentication
+    ) {
+        UUID userId = getUserId(authentication);
+
+        userService.deleteCurrentUser(userId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    private UUID getUserId(Authentication authentication) {
+        return UUID.fromString(authentication.getName());
     }
 }

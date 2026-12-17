@@ -1,65 +1,72 @@
 package com.ayearinbooks.entity;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.time.OffsetDateTime;
 import java.util.UUID;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 
 @Entity
-@Table(name = "users", schema = "auth")
+@Table(name = "users", schema = "public")
 public class User {
 
     @Id
     @Column(name = "id")
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "email")
+    @Column(name = "email", nullable = false, unique = true)
     private String email;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "raw_user_meta_data", columnDefinition = "jsonb")
-    private Map<String, Object> rawUserMetaData;
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
+
+    @Column(name = "display_name")
+    private String displayName;
+
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    public User() {
+    }
 
     public UUID getId() {
         return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
     }
 
     public String getEmail() {
         return email;
     }
 
-    public Map<String, Object> getRawUserMetaData() {
-        return rawUserMetaData;
+    public void setEmail(String email) {
+        this.email = email;
     }
 
-    @Transient
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public String getDisplayName() {
-        if (rawUserMetaData == null) {
-            return null;
-        }
-
-        Object displayName = rawUserMetaData.get("display_name");
-
-        return displayName instanceof String
-            ? (String) displayName
-            : null;
+        return displayName;
     }
 
     public void setDisplayName(String displayName) {
-        if (this.rawUserMetaData == null) {
-            this.rawUserMetaData = new HashMap<>();
-        } else {
-            this.rawUserMetaData = new HashMap<>(this.rawUserMetaData);
-        }
+        this.displayName = displayName;
+    }
 
-        this.rawUserMetaData.put("display_name", displayName);
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
     }
 }
