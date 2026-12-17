@@ -12,4 +12,4 @@ front:
 
 back:
 back:
-	cd back && set -a && . ./.env && set +a && mvn spring-boot:run
+	cd back && set -a && . ../.env && set +a && mvn spring-boot:run
