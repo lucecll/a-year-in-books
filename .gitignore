@@ -6,6 +6,8 @@
 !.env.example
 !.env.*.example
 
+node_modules/
+
 # ==============================
 # Frontend (React / Vite)
 # ==============================
